@@ -14,7 +14,7 @@ async function startTeam() {
   const balk = document.querySelector('.app-topbar');
   balk.style.display = 'flex';
   balk.style.alignItems = 'center';
-  if (!location.hash.startsWith('#delen')) balk.appendChild(btn);
+  balk.appendChild(btn);
   if (gebruiker && !isBeheerder() && !gebruiker.teams.includes(TEAM)) TEAM = gebruiker.teams[0];
   try {
     const doc = TEAM ? await db.collection('teams').doc(TEAM).get() : null;

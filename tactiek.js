@@ -90,7 +90,7 @@ function tacRenderDetail() {
     h += '<div class="delen-oef"><h3>' + tkEsc(s.naam) + '</h3><div class="delen-meta">' + sc.length + ' scenario' + (sc.length === 1 ? '' : "'s") + ': ' + sc.map(x => tkEsc(x.naam)).join(', ') + '</div>' +
       (s.desc ? '<div class="delen-desc">' + tkEsc(s.desc) + '</div>' : '') +
       (tkHeeft({ varianten: sc }) ? tkPrevHtml({ varianten: sc }, 130, a.naam + ': ' + s.naam, true) : '<div class="tk-hint">Nog niets getekend.</div>') +
-      '<div class="tk-exp-knoppen"><button type="button" class="tk-btn on" onclick="tacEdit(' + i + ')">✏️ Tekenen</button><button type="button" class="tk-btn" title="Presenteren" onclick="tacPresenteer(' + i + ')">▶</button><button type="button" class="tk-btn" title="Naam en uitleg" onclick="tacSituatieBewerk(' + i + ')">✎</button><button type="button" class="tk-btn" title="Kopie maken" onclick="tacSituatieKopie(' + i + ')">⧉</button><button type="button" class="tk-btn" title="Delen" onclick="deelTactiek(' + i + ')">↗</button><button type="button" class="tk-btn" title="Verwijderen" onclick="tacSituatieWis(' + i + ')">🗑</button></div></div>';
+      '<div class="tk-exp-knoppen"><button type="button" class="tk-btn on" onclick="tacEdit(' + i + ')">✏️ Tekenen</button><button type="button" class="tk-btn" title="Presenteren" onclick="tacPresenteer(' + i + ')">▶</button><button type="button" class="tk-btn" title="Naam en uitleg" onclick="tacSituatieBewerk(' + i + ')">✎</button><button type="button" class="tk-btn" title="Kopie maken" onclick="tacSituatieKopie(' + i + ')">⧉</button><button type="button" class="tk-btn" title="Verwijderen" onclick="tacSituatieWis(' + i + ')">🗑</button></div></div>';
   });
   el.innerHTML = h;
 }
@@ -505,7 +505,7 @@ function tkZoneRedraw() {
   tkSetSel(_tkSel);
 }
 
-// ---- Presentatiemodus en delen (tactiek) ----
+// ---- Presentatiemodus (tactiek) ----
 function tkFrameStart(t, i) {
   if (i <= 0) return 0;
   let s = TK_HS;
@@ -571,96 +571,4 @@ function tacPresenteer(si) {
   };
   toon(cur);
 }
-
-function deelTactiek(si) {
-  const a = tacHuidig();
-  if (!a || !a.id) return;
-  delenDoe(delenUrl('a', a.id, si), a.naam || 'Tactiek');
-}
-
-function delenToonTactiek(inh, weg) {
-  if (!window._ldA) return;
-  const a = tactieken.find(x => x.id === _delen.id);
-  if (!a) return weg('Deze analyse bestaat niet meer.');
-  const sits = (a.situaties || []).map((s, i) => ({ s: s, i: i })).filter(x => _delen.idx === null || x.i === _delen.idx);
-  if (!sits.length) return weg('Deze situatie bestaat niet meer.');
-  _delen.getoond = true;
-  document.querySelectorAll('.screen').forEach(s => s.classList.toggle('active', s.id === 'screen-delen'));
-  document.title = a.naam + " | Candia '66";
-  inh.innerHTML = '<h2 style="font-size:20px;margin-bottom:4px;">' + tkEsc(a.naam) + '</h2><div class="delen-meta" style="margin-bottom:8px;">' + tkEsc(a.cat || '') + '</div>' +
-    (a.desc ? '<div class="delen-desc" style="margin-bottom:12px;">' + tkEsc(a.desc) + '</div>' : '') +
-    sits.map(x => '<div class="delen-oef"><h3>' + tkEsc(x.s.naam) + '</h3>' + (x.s.desc ? '<div class="delen-desc">' + tkEsc(x.s.desc) + '</div>' : '') +
-      (tkHeeft({ varianten: x.s.scenarios || [] }) ? tkWrapHtml({ varianten: x.s.scenarios }, '', a.naam + ': ' + x.s.naam, true) : '<div class="tk-hint">Nog niets getekend.</div>') + '</div>').join('');
-}
-
-let _tkNudgeK = '', _tkNudgeT = 0;
-
-function tkNudge(dx, dy) {
-  const d = tkDim(_tk.veld), f = _tk.frames[_tkFi];
-  const ids = _tkMulti.length ? _tkMulti.slice() : (_tkSel ? [_tkSel] : []);
-  if (!ids.length) return false;
-  const sleutel = ids.join(',') + '|' + _tkFi, nu = Date.now();
-  if (sleutel !== _tkNudgeK || nu - _tkNudgeT > 800) tkPush();
-  _tkNudgeK = sleutel; _tkNudgeT = nu;
-  const bew = ids.slice();
-  Object.keys(f.vast || {}).forEach(b => { if (ids.indexOf(f.vast[b]) >= 0 && bew.indexOf(b) < 0) bew.push(b); });
-  const posIds = [];
-  bew.forEach(id => {
-    const el = _tk.elementen.find(x => x.id === id);
-    if (el && el.type === 'zone') {
-      const z = f.zones && f.zones[id];
-      if (z) { z.x = Math.max(0, Math.min(d.w, z.x + dx)); z.y = Math.max(0, Math.min(d.h, z.y + dy)); }
-    } else if (el && el.type === 'vlak') {
-      if (f.pos[id]) f.pos[id] = tkClamp(el, { x: f.pos[id].x + dx, y: f.pos[id].y + dy });
-    } else if (el) {
-      if (f.pos[id]) posIds.push(id);
-    } else {
-      const l = (f.lijnen || []).find(x => x.id === id), t = (f.teksten || []).find(x => x.id === id);
-      if (l) {
-        const al = [l.van, l.naar].concat(l.punten || []);
-        const mnx = Math.min.apply(null, al.map(q => q.x)), mxx = Math.max.apply(null, al.map(q => q.x)), mny = Math.min.apply(null, al.map(q => q.y)), mxy = Math.max.apply(null, al.map(q => q.y));
-        const lx = Math.max(-mnx, Math.min(d.w - mxx, dx)), ly = Math.max(-mny, Math.min(d.h - mxy, dy));
-        l.van = { x: l.van.x + lx, y: l.van.y + ly }; l.naar = { x: l.naar.x + lx, y: l.naar.y + ly };
-        if (l.punten) l.punten = l.punten.map(q => ({ x: q.x + lx, y: q.y + ly }));
-      } else if (t) {
-        t.x = Math.max(10, Math.min(d.w - 10, t.x + dx)); t.y = Math.max(8, Math.min(d.h - 8, t.y + dy));
-      }
-    }
-  });
-  if (posIds.length) {
-    let mnx = 1e9, mxx = -1e9, mny = 1e9, mxy = -1e9;
-    posIds.forEach(id => { const q = f.pos[id]; mnx = Math.min(mnx, q.x); mxx = Math.max(mxx, q.x); mny = Math.min(mny, q.y); mxy = Math.max(mxy, q.y); });
-    const gx = Math.max(8 - mnx, Math.min(d.w - 8 - mxx, dx)), gy = Math.max(8 - mny, Math.min(d.h - 8 - mxy, dy));
-    posIds.forEach(id => { f.pos[id] = { x: f.pos[id].x + gx, y: f.pos[id].y + gy }; });
-  }
-  tkRender();
-  return true;
-}
-
-document.addEventListener('keydown', function (ev) {
-  const sc = document.getElementById('screen-tekening');
-  if (!sc || !sc.classList.contains('active') || !_tk) return;
-  if (document.getElementById('tk-full') || document.getElementById('tk-exp') || document.getElementById('tk-start')) return;
-  const el = ev.target;
-  if (el && (/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) || el.isContentEditable)) return;
-  const k = ev.key;
-  if ((ev.ctrlKey || ev.metaKey) && !ev.shiftKey && !ev.altKey && (k === 'z' || k === 'Z')) {
-    ev.preventDefault();
-    tkUndo();
-    return;
-  }
-  if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
-  if (k === 'Delete' || k === 'Backspace') {
-    if (!(_tkSel || _tkMulti.length)) return;
-    ev.preventDefault();
-    tkVerwijder();
-    return;
-  }
-  const stap = ev.shiftKey ? 10 : 2;
-  const richt = { ArrowLeft: [-stap, 0], ArrowRight: [stap, 0], ArrowUp: [0, -stap], ArrowDown: [0, stap] }[k];
-  if (richt && !_tkPlay && (_tkSel || _tkMulti.length)) {
-    ev.preventDefault();
-    tkNudge(richt[0], richt[1]);
-  }
-});
 

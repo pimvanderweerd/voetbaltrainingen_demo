@@ -453,98 +453,10 @@ function tkEsc(s) {
   return String(s == null ? '' : s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 }
 
-function delenUrl(soort, id, idx) {
-  return location.origin + location.pathname + '?team=' + TEAM + '#delen=' + soort + ':' + encodeURIComponent(id) + ((idx !== undefined && idx !== null) ? ':' + idx : '');
-}
-
 function delenToast(msg) {
   const d = document.createElement('div');
   d.className = 'delen-toast'; d.textContent = msg;
   document.body.appendChild(d);
   setTimeout(() => d.remove(), 2200);
-}
-
-function delenDoe(url, titel) {
-  if (navigator.share) { navigator.share({ title: titel, text: titel, url: url }).catch(() => {}); return; }
-  const handmatig = () => prompt('Kopieer deze link', url);
-  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(() => delenToast('Link gekopieerd'), handmatig);
-  else handmatig();
-}
-
-function deelTraining() {
-  const t = trainingen[currentTrainingIdx];
-  if (!t || !t.id) return;
-  delenDoe(delenUrl('t', t.id), t.naam || 'Training');
-}
-
-function deelOefUitTraining(idx) {
-  const t = trainingen[currentTrainingIdx], o = t && t.oefeningen && t.oefeningen[idx];
-  if (!t || !t.id || !o) return;
-  delenDoe(delenUrl('t', t.id, idx), o.naam || 'Oefening');
-}
-
-function deelOefView() { deelOefUitTraining(currentOefIdx); }
-
-function deelBibView() {
-  const o = bibliotheek[currentLibIdx];
-  if (!o || !o.id) return;
-  delenDoe(delenUrl('o', o.id), o.naam || 'Oefening');
-}
-
-function deelTm() {
-  if (document.getElementById('tm-tab-detail').classList.contains('active')) deelTraining();
-  else deelOefUitTraining(tmOefIdx);
-}
-
-let _delen = null;
-(function () {
-  const m = location.hash.match(/^#delen=(t|o|a):([^:]+)(?::(\d+))?$/);
-  if (!m) return;
-  _delen = { soort: m[1], id: decodeURIComponent(m[2]), idx: m[3] !== undefined ? +m[3] : null, getoond: false };
-  document.body.classList.add('delen-modus');
-  document.querySelectorAll('.screen').forEach(s => s.classList.toggle('active', s.id === 'screen-delen'));
-  setTimeout(() => {
-    if (!_delen.getoond) document.getElementById('delen-inhoud').innerHTML = '<div class="empty">Kon dit niet laden. Controleer de verbinding of de link.</div>';
-  }, 12000);
-})();
-
-function delenHtmlOef(o, nr) {
-  const meta = [o.cat ? tkEsc(o.cat) : '', (o.dur && o.dur !== '?') ? tkEsc(o.dur) + ' min' : ''].filter(Boolean).join(' &middot; ');
-  let h = '<div class="delen-oef"><h3>' + (nr ? nr + '. ' : '') + tkEsc(o.naam) + '</h3>' + (meta ? '<div class="delen-meta">' + meta + '</div>' : '');
-  if (o.desc) h += '<div class="delen-desc">' + tkEsc(o.desc) + '</div>';
-  if (tkHeeft(o.tekening)) h += tkWrapHtml(o.tekening, '', o.naam);
-  if (o.url && /^https?:\/\//.test(o.url)) h += '<div style="margin-top:8px;"><a href="' + tkEsc(o.url) + '" target="_blank" rel="noopener" style="color:var(--rood);">Bekijk video of link</a></div>';
-  const imgs = (o.imgs || []).filter(s => typeof s === 'string' && (s.indexOf('data:image/') === 0 || /^https:\/\//.test(s)));
-  if (imgs.length) h += '<div class="delen-imgs">' + imgs.map(s => '<img src="' + tkEsc(s) + '" alt="">').join('') + '</div>';
-  return h + '</div>';
-}
-
-function delenToon() {
-  if (!_delen || _delen.getoond) return;
-  const inh = document.getElementById('delen-inhoud');
-  let t = null, o = null;
-  const weg = (tekst) => { _delen.getoond = true; inh.innerHTML = '<div class="empty">' + tekst + '</div>'; };
-  if (_delen.soort === 'a') { delenToonTactiek(inh, weg); return; }
-  if (_delen.soort === 't') {
-    if (!window._ldT) return;
-    t = trainingen.find(x => x.id === _delen.id);
-    if (!t) return weg('Deze training bestaat niet meer.');
-    if (_delen.idx !== null) { o = (t.oefeningen || [])[_delen.idx]; if (!o) return weg('Deze oefening bestaat niet meer.'); }
-  } else {
-    if (!window._ldB) return;
-    o = bibliotheek.find(x => x.id === _delen.id);
-    if (!o) return weg('Deze oefening bestaat niet meer.');
-  }
-  _delen.getoond = true;
-  document.querySelectorAll('.screen').forEach(s => s.classList.toggle('active', s.id === 'screen-delen'));
-  if (t && _delen.idx === null) {
-    const mins = (t.oefeningen || []).reduce((s, x) => s + (parseInt(x.dur) || 0), 0);
-    document.title = (t.naam || 'Training') + ' | Candia \'66';
-    inh.innerHTML = '<h2 style="font-size:20px;margin-bottom:4px;">' + tkEsc(t.naam) + '</h2><div class="delen-meta" style="margin-bottom:12px;">' + tkEsc(t.dag || '') + (t.datum ? ' &middot; ' + tkEsc(formatDatum(t.datum)) : '') + (mins ? ' &middot; ' + mins + ' min' : '') + '</div>' +
-      ((t.oefeningen || []).length ? t.oefeningen.map((x, i) => delenHtmlOef(x, i + 1)).join('') : '<div class="empty">Geen oefeningen</div>');
-  } else {
-    document.title = (o.naam || 'Oefening') + ' | Candia \'66';
-    inh.innerHTML = delenHtmlOef(o, 0);
-  }
 }
 

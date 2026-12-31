@@ -9,7 +9,7 @@ async function laadTrainingen() {
     trainingen = snap.docs.map(d => ({ id: d.id, ...d.data() }));
     setSyncStatus('ok', 'Verbonden — ' + new Date().toLocaleTimeString('nl-NL', {hour:'2-digit',minute:'2-digit'}));
     renderOverzicht();
-    window._ldT = true; delenToon();
+    window._ldT = true;
   } catch(err) {
     setSyncStatus('error', 'Verbinding mislukt: ' + (err.code || err.message || String(err)));
     console.error('laadTrainingen fout:', err);
@@ -59,7 +59,7 @@ async function laadBibliotheek() {
     const snap = await Promise.race([db.collection('bibliotheek').get(), timeout]);
     bibliotheek = snap.docs.map(d => ({ id: d.id, ...d.data() }));
     renderBibliotheek();
-    window._ldB = true; delenToon();
+    window._ldB = true;
   } catch(err) {
     console.error('Bibliotheek fout:', err.message);
   }
@@ -97,7 +97,6 @@ async function laadTactieken() {
     const gewijzigd = JSON.stringify(nieuw) !== JSON.stringify(tactieken);
     tactieken = nieuw;
     window._ldA = true;
-    if (typeof delenToon === 'function') delenToon();
     if (gewijzigd) {
       tacRenderLijst();
       const dt = document.getElementById('screen-tactiek-detail');

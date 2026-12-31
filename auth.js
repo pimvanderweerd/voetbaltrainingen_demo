@@ -182,10 +182,6 @@ async function gebruikersBeheer() {
 }
 
 document.head.insertAdjacentHTML('beforeend', '<style>body.geen-beheer [onclick^="verwijderLibOef"]{display:none!important}</style>');
-if (location.hash.startsWith('#delen')) {
-  startTeam();
-} else {
-  firebase.auth().languageCode = 'nl';
-  scherm('auth-scherm', 'Even laden', '');
-  firebase.auth().onAuthStateChanged(controleer);
-}
+firebase.auth().languageCode = 'nl';
+scherm('auth-scherm', 'Even laden', '');
+firebase.auth().onAuthStateChanged(controleer);
