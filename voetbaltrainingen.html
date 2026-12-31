@@ -386,7 +386,6 @@
       <h1 id="detail-title" style="font-size:16px;"></h1>
       <button class="trainen-btn" onclick="openTrainingsmodus(currentTrainingIdx,'training')" style="font-size:13px;padding:7px 12px;">▶ Trainen</button>
       <button class="btn-secondary" style="font-size:14px;padding:8px 12px;min-height:40px;" onclick="editCurrentTraining()">Bewerk</button>
-      <button class="btn-secondary" style="font-size:16px;padding:8px 12px;min-height:40px;" title="Delen" onclick="deelTraining()">↗</button>
     </div>
     <div class="detail-view">
       <div class="detail-meta" id="detail-meta"></div>
@@ -412,7 +411,6 @@
     <div class="header">
       <button class="back-btn" onclick="sluitTrainingsmodus()">← Terug</button>
       <h1 id="tm-title" style="font-size:15px;"></h1>
-      <button class="btn-secondary" style="font-size:14px;padding:8px 12px;min-height:40px;" onclick="deelTm()">↗ Delen</button>
     </div>
     <div class="tm-tabs">
       <button class="tm-tab active" id="tm-tab-uitvoer" onclick="tmTab('uitvoer')">▶ Uitvoeren</button>
@@ -462,7 +460,6 @@
     <div class="header">
       <button class="back-btn" onclick="terugNaarTraining()">← Terug</button>
       <h1 id="oef-view-title" style="font-size:16px;"></h1>
-      <button class="btn-secondary" style="font-size:14px;padding:8px 12px;min-height:40px;" onclick="deelOefView()">↗ Delen</button>
       <button class="btn-edit" style="font-size:14px;padding:8px 12px;min-height:40px;" onclick="switchToEditOef()">Aanpassen</button>
     </div>
     <div class="oef-view-card">
@@ -527,7 +524,6 @@
       <h1 id="tac-detail-titel" style="font-size:16px;"></h1>
       <button class="btn-secondary" style="font-size:14px;padding:8px 12px;min-height:40px;" title="Titel en toelichting aanpassen" onclick="tacBewerkMeta()">✎</button>
       <button class="btn-secondary" style="font-size:14px;padding:8px 12px;min-height:40px;" title="Kopie maken" onclick="tacKopieer()">⧉</button>
-      <button class="btn-secondary" style="font-size:14px;padding:8px 12px;min-height:40px;" title="Delen" onclick="deelTactiek()">↗</button>
       <button class="btn-secondary" style="font-size:14px;padding:8px 12px;min-height:40px;" title="Verwijderen" onclick="tacVerwijder()">🗑</button>
     </div>
     <div class="form-card" id="tac-detail-body"></div>
@@ -546,10 +542,6 @@
     </div>
   </div>
 
-  <div id="screen-delen" class="screen">
-    <div class="delen-kop"><img class="app-topbar-logo" src="logo.png" alt=""><div><div class="t1">S.V. Candia '66</div><div class="t2">Trainingsplanner</div></div></div>
-    <div id="delen-inhoud"><div class="empty">Laden...</div></div>
-  </div>
 
   <div id="screen-tekening" class="screen">
     <div class="header">
@@ -693,7 +685,6 @@
     <div class="header">
       <button class="back-btn" onclick="showScreen('overzicht');showMainTab('bibliotheek')">← Terug</button>
       <h1 id="bib-view-title" style="font-size:16px;"></h1>
-      <button class="btn-secondary" style="font-size:14px;padding:8px 12px;min-height:40px;" onclick="deelBibView()">↗ Delen</button>
       <button class="btn-edit" style="font-size:14px;padding:8px 12px;min-height:40px;" onclick="openEditLibOef(currentLibIdx)">Aanpassen</button>
     </div>
     <div class="oef-view-card">
