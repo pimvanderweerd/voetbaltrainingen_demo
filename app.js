@@ -209,7 +209,6 @@ function _herstelState(state) {
     _suppressHistoryPush = true; tacRenderDetail(); showScreen('tactiek-detail'); _suppressHistoryPush = false;
     return;
   }
-  if (typeof _delen !== 'undefined' && _delen) { _suppressHistoryPush = true; showScreen('delen'); _suppressHistoryPush = false; return; }
   if (!state) {
     _suppressHistoryPush = true;
     showScreen('overzicht');
