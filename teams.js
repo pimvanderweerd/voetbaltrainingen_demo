@@ -9,7 +9,12 @@ async function startTeam() {
   const btn = document.createElement('button');
   btn.id = 'team-knop';
   btn.style.cssText = 'margin-left:auto;font:600 16px Barlow,sans-serif;min-height:44px;padding:0 14px;border-radius:8px;border:0;background:#B81416;color:#fff;flex-shrink:0;cursor:pointer';
-  btn.textContent = 'Kies team';
+  btn.id = 'team-knop';
+  btn.setAttribute('aria-label', 'Mijn instellingen');
+  btn.style.textAlign = 'right';
+  btn.style.lineHeight = '1.2';
+  btn.style.maxWidth = '50vw';
+  toonKnop(btn);
   btn.onclick = e => { e.stopPropagation(); teamMenu(); };
   const balk = document.querySelector('.app-topbar');
   balk.style.display = 'flex';
@@ -20,7 +25,7 @@ async function startTeam() {
     const doc = TEAM ? await db.collection('teams').doc(TEAM).get() : null;
     if (!doc || !doc.exists) { TEAM = null; laadBibliotheek(); return isBeheerder() ? teamBeheer(true) : setSyncStatus('error', 'Je team bestaat niet. Meld dit bij de beheerder.'); }
     teamData = doc.data();
-    btn.textContent = teamData.naam + ' ▾';
+    toonKnop(btn);
     const snap = await teamRef('spelers').get();
     teamSpelers = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => a.naam.localeCompare(b.naam, 'nl'));
   } catch (e) {
@@ -33,6 +38,19 @@ async function startTeam() {
   SPEELSTER_PROFIEL.splice(0, SPEELSTER_PROFIEL.length, ...teamSpelers.map(s => ({ naam: s.naam, sterk: s.sterk || '', beter: s.beter || '', ontwikkel: s.ontwikkel || '' })));
   toonTrainers();
   [laadTrainingen, laadBibliotheek, laadTactieken].forEach(f => { f(); setInterval(f, 30000); });
+}
+
+const mijnNaam = () => gebruiker.naam || gebruiker.email.split('@')[0];
+const mijnRol = () => isBeheerder() ? 'Beheerder' : 'Trainer';
+
+// knop rechtsboven: naam, daaronder rol en actief team
+function toonKnop(btn) {
+  btn.replaceChildren(...[mijnNaam() + (aanvraagAantal ? ' (' + aanvraagAantal + ' nieuw)' : '') + ' ▾', mijnRol() + (teamData.naam ? ', ' + teamData.naam : '')].map((tekst, i) => {
+    const regel = document.createElement('div');
+    regel.textContent = tekst;
+    regel.style.cssText = 'white-space:nowrap;overflow:hidden;text-overflow:ellipsis' + (i ? ';font-weight:400;font-size:13px' : '');
+    return regel;
+  }));
 }
 
 function toonTrainers() {
@@ -68,8 +86,18 @@ async function teamMenu() {
   document.body.appendChild(m);
   const titel = document.createElement('h2');
   titel.style.cssText = TITEL;
-  titel.textContent = 'Teams';
+  titel.textContent = mijnNaam();
   m.appendChild(titel);
+  const regel = (tekst, stijl) => {
+    const p = document.createElement('div');
+    p.textContent = tekst;
+    p.style.cssText = stijl;
+    m.appendChild(p);
+  };
+  regel(mijnRol() + ', ' + gebruiker.email, 'font-size:14px;color:#555;overflow-wrap:anywhere');
+  const lijn = () => m.appendChild(document.createElement('hr')).style.width = '100%';
+  lijn();
+  regel('Wissel van team', 'font-weight:600');
   const item = (tekst, actie, actief) => {
     const b = document.createElement('button');
     b.style.cssText = KNOP + 'text-align:left;border:0;color:#1c1c1c;background:' + (actief ? '#fbeaea' : '#fff');
@@ -82,7 +110,7 @@ async function teamMenu() {
       : (await Promise.all(gebruiker.teams.map(id => db.collection('teams').doc(id).get()))).filter(t => t.exists);
     snap.forEach(t => item((t.id === TEAM ? '✓ ' : '') + t.data().naam, () => kiesTeam(t.id), t.id === TEAM));
   } catch (e) { item('Teams ophalen mislukt', () => {}); }
-  m.appendChild(document.createElement('hr')).style.width = '100%';
+  lijn();
   if (TEAM) item('Dit team beheren', () => teamBeheer(false));
   if (isBeheerder()) {
     item('+ Nieuw team', () => teamBeheer(true));

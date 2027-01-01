@@ -263,7 +263,7 @@ function renderBibliotheek() {
   if (!el) return;
   const zoek = (document.getElementById('bib-zoek')?.value||'').toLowerCase();
   const cat = document.getElementById('bib-cat')?.value||'';
-  let items = bibliotheek;
+  let items = bibliotheek.filter(inTab);
   if (zoek) items = items.filter(o=>o.naam.toLowerCase().includes(zoek)||(o.desc||'').toLowerCase().includes(zoek));
   if (cat) items = items.filter(o=>o.cat===cat);
   if (!items.length) { el.innerHTML='<div class="empty" style="padding:1rem 0;">Nog geen oefeningen in de bibliotheek</div>'; return; }
@@ -1439,7 +1439,7 @@ function renderKiesBibliotheek() {
   if (!el) return;
   const zoek = (document.getElementById('kies-zoek')?.value||'').toLowerCase();
   const cat = document.getElementById('kies-cat')?.value||'';
-  let items = bibliotheek;
+  let items = bibliotheek.filter(o => vanMij(o) || o.openbaar || (o.gedeeldMet || []).includes(mijnUid()));
   if (zoek) items = items.filter(o=>o.naam.toLowerCase().includes(zoek)||(o.desc||'').toLowerCase().includes(zoek));
   if (cat) items = items.filter(o=>o.cat===cat);
   if (!items.length) {

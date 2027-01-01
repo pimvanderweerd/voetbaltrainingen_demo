@@ -181,7 +181,6 @@ async function gebruikersBeheer() {
   } catch (e) { meld(d, foutTekst(e)); }
 }
 
-document.head.insertAdjacentHTML('beforeend', '<style>body.geen-beheer [onclick^="verwijderLibOef"]{display:none!important}</style>');
 firebase.auth().languageCode = 'nl';
 scherm('auth-scherm', 'Even laden', '');
 firebase.auth().onAuthStateChanged(controleer);

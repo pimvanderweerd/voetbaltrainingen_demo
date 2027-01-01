@@ -56,8 +56,8 @@ window._deleteFromFirebase = async function(id) {
 async function laadBibliotheek() {
   const timeout = new Promise((_, reject) => setTimeout(() => reject(new Error('Timeout')), 10000));
   try {
-    const snap = await Promise.race([db.collection('bibliotheek').get(), timeout]);
-    bibliotheek = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    const docs = await Promise.race([bibDocs(), timeout]);
+    bibliotheek = docs.map(d => ({ id: d.id, ...d.data() }));
     renderBibliotheek();
     window._ldB = true;
   } catch(err) {
@@ -77,10 +77,15 @@ window._saveLibToFirebase = async function(o) {
     tekening: o.tekening || null,
     opmerkingen: (o.opmerkingen || []).map(op => ({ tekst: op.tekst || '', datum: op.datum || '' }))
   };
+  Object.assign(data, bibVelden(id));
   const dataStr = JSON.stringify(data);
   const kb = Math.round(dataStr.length * 0.75 / 1024);
   if (kb > 900) throw new Error('Afbeeldingen te groot (' + kb + ' KB)');
-  await db.collection('bibliotheek').doc(id).set(data);
+  const bestaand = bibliotheek.find(x => x.id === id);
+  const ref = db.collection('bibliotheek').doc(id);
+  // wie niet mag bewerken, kan alleen een opmerking toevoegen
+  if (bestaand && !magBewerken(bestaand)) await ref.update({ opmerkingen: data.opmerkingen });
+  else await ref.set(data);
   await laadBibliotheek();
   return id;
 };
