@@ -53,17 +53,21 @@ function toonKnop(btn) {
   }));
 }
 
+const teamSchema = () => teamData.schema?.length ? teamData.schema : [
+  { dag: 'Maandag', duur: 80, trainer: teamData.trainerMa || '' },
+  { dag: 'Woensdag', duur: 90, trainer: teamData.trainerWo || '' }
+];
+
 function toonTrainers() {
-  const ma = teamData.trainerMa || '', wo = teamData.trainerWo || '';
-  const kop = document.querySelectorAll('.trainer');
-  if (kop[0]) kop[0].textContent = ma;
-  if (kop[1]) kop[1].textContent = wo;
-  const optie = (dag, naam, min) => {
-    const o = document.querySelector('#f-dag option[value="' + dag + '"]');
-    if (o) o.textContent = dag + (naam ? ' (' + naam + ')' : '') + ', ' + min + ' min';
-  };
-  optie('Maandag', ma, 80);
-  optie('Woensdag', wo, 90);
+  zetSchema(teamSchema());
+  const keuze = document.getElementById('f-dag');
+  const huidig = keuze.value;
+  keuze.replaceChildren(...DAGEN.map(dag => {
+    const s = SCHEMA.find(x => x.dag === dag);
+    return new Option(s ? dag + (s.trainer ? ' (' + s.trainer + ')' : '') + ', ' + s.duur + ' min' : dag, dag);
+  }));
+  keuze.value = huidig || SCHEMA[0].dag;
+  renderOverzicht();
 }
 
 function kiesTeam(id) {
@@ -131,7 +135,8 @@ function teamBeheer(nieuw) {
 <h1 style="margin:0;font:700 28px 'Barlow Condensed',sans-serif">${bewerk ? 'Team beheren' : 'Nieuw team'}</h1><button id="tb-terug" style="${KNOP}background:none;color:#fff;border:1px solid #fff">Terug</button></div>
 <div style="max-width:32rem;margin:0 auto;padding:12px;display:flex;flex-direction:column;gap:12px">
 <div style="${KAART}"><h2 style="${TITEL}">Team</h2>${veld('Teamnaam', 'naam')}</div>
-<div style="${KAART}"><h2 style="${TITEL}">Trainers</h2>${veld('Maandag', 'ma')}${veld('Woensdag', 'wo')}</div>
+<div style="${KAART}"><h2 style="${TITEL}">Trainingen</h2><div id="tb-dagen" style="display:flex;flex-direction:column;gap:10px"></div>
+<button id="tb-dag" style="${KNOP}background:#fff;color:#B81416;border:1px solid #B81416">+ Trainingsdag</button></div>
 <div style="${KAART}"><h2 id="tb-teller" style="${TITEL}"></h2><div id="tb-lijst"></div>
 <textarea id="tb-nieuw" rows="2" placeholder="Naam, of plak een lijst" aria-label="Nieuwe speler" style="${VELD}"></textarea>
 <button id="tb-voeg" style="${KNOP}background:#fff;color:#B81416;border:1px solid #B81416">Voeg toe</button></div>
@@ -140,10 +145,27 @@ function teamBeheer(nieuw) {
   const el = x => document.getElementById('tb-' + x);
   if (bewerk) {
     el('naam').value = teamData.naam || '';
-    el('ma').value = teamData.trainerMa || '';
-    el('wo').value = teamData.trainerWo || '';
   }
   el('naam').readOnly = !isBeheerder();
+  const dagRij = s => {
+    const r = document.createElement('div');
+    r.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap;align-items:center;border-bottom:1px solid #eee;padding-bottom:8px';
+    r.innerHTML = `<select aria-label="Dag" style="${VELD};flex:1 1 9rem">${DAGEN.map(d => `<option>${d}</option>`).join('')}</select>
+<input type="number" min="15" max="240" step="5" aria-label="Duur in minuten" style="${VELD};width:5rem">min
+<input placeholder="Trainer" aria-label="Trainer" style="${VELD};flex:1 1 8rem"><button aria-label="Dag verwijderen" style="${KNOP}border:0;background:none;color:#666">✕</button>`;
+    const [duur, trainer] = r.querySelectorAll('input');
+    r.querySelector('select').value = s.dag;
+    duur.value = s.duur;
+    trainer.value = s.trainer || '';
+    r.querySelector('button').onclick = () => r.remove();
+    el('dagen').appendChild(r);
+  };
+  (bewerk ? teamSchema() : [{ dag: 'Maandag', duur: 75 }]).forEach(dagRij);
+  el('dag').onclick = () => {
+    const bezet = [...el('dagen').querySelectorAll('select')].map(x => x.value);
+    const vrij = DAGEN.find(d => !bezet.includes(d));
+    if (vrij) dagRij({ dag: vrij, duur: 75 });
+  };
   const teken = () => {
     el('teller').textContent = 'Spelers (' + namen.length + ')';
     el('lijst').replaceChildren(...namen.map((n, i) => {
@@ -178,6 +200,13 @@ function teamBeheer(nieuw) {
     const naam = el('naam').value.trim();
     const id = bewerk ? TEAM : naam.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
     if (!id || !naam) return el('fout').textContent = 'Vul een teamnaam in.';
+    const schema = [...el('dagen').children].map(r => {
+      const [duur, trainer] = r.querySelectorAll('input');
+      return { dag: r.querySelector('select').value, duur: parseInt(duur.value, 10), trainer: trainer.value.trim() };
+    });
+    if (!schema.length) return el('fout').textContent = 'Kies minstens een trainingsdag.';
+    if (new Set(schema.map(s => s.dag)).size !== schema.length) return el('fout').textContent = 'Elke dag kan maar een keer.';
+    if (schema.some(s => !(s.duur >= 15 && s.duur <= 240))) return el('fout').textContent = 'Vul een duur in tussen 15 en 240 minuten.';
     const oud = bewerk ? teamSpelers : [];
     const weg = oud.filter(s => !namen.includes(s.naam));
     if (weg.length && !confirm('Verwijderen uit het team: ' + weg.map(s => s.naam).join(', ') + '?')) return;
@@ -186,7 +215,7 @@ function teamBeheer(nieuw) {
       const team = db.collection('teams').doc(id);
       if (!bewerk && (await team.get()).exists) throw new Error('Dit team bestaat al.');
       const batch = db.batch();
-      batch.set(team, { naam, trainerMa: el('ma').value.trim(), trainerWo: el('wo').value.trim() }, { merge: true });
+      batch.set(team, { naam, schema }, { merge: true });
       weg.forEach(s => batch.delete(team.collection('spelers').doc(s.id)));
       namen.filter(n => !oud.some(s => s.naam === n)).forEach(n => batch.set(team.collection('spelers').doc(), { naam: n }));
       await batch.commit();

@@ -4,7 +4,16 @@
 // direct beschikbaar als onclick handlers
 // =============================================
 
-const MAX_TIJD = { Maandag: 80, Woensdag: 90 };
+const DAGEN = ['Maandag','Dinsdag','Woensdag','Donderdag','Vrijdag','Zaterdag','Zondag'];
+const MAX_TIJD = {};
+let SCHEMA = [];
+// weekschema van het team: [{dag, duur, trainer}]
+function zetSchema(lijst) {
+  SCHEMA = [...lijst].sort((a,b) => DAGEN.indexOf(a.dag) - DAGEN.indexOf(b.dag));
+  DAGEN.forEach(d => MAX_TIJD[d] = 90);
+  SCHEMA.forEach(s => MAX_TIJD[s.dag] = s.duur);
+}
+zetSchema([{dag:'Maandag',duur:80},{dag:'Woensdag',duur:90}]);
 const MAANDEN = ['januari','februari','maart','april','mei','juni','juli','augustus','september','oktober','november','december'];
 
 let trainingen = [];
@@ -45,7 +54,8 @@ function getNextWeekBounds() {
 
   // Bepaal de basis-maandag zonder offset
   let monday;
-  if (day >= 1 && day <= 3) {
+  const laatste = DAGEN.indexOf(SCHEMA[SCHEMA.length-1].dag) + 1;
+  if (day >= 1 && day <= laatste) {
     // Ma/di/wo → toon huidige week
     monday = new Date(now);
     monday.setDate(now.getDate() - (day - 1));
@@ -61,9 +71,13 @@ function getNextWeekBounds() {
   // Pas weekOffset toe
   monday.setDate(monday.getDate() + (weekOffset * 7));
 
-  const woensdag = new Date(monday);
-  woensdag.setDate(monday.getDate() + 2);
-  return { nextMonday: monday, nextWoensdag: woensdag };
+  return { nextMonday: monday };
+}
+
+function datumVan(dag) {
+  const d = new Date(getNextWeekBounds().nextMonday);
+  d.setDate(d.getDate() + DAGEN.indexOf(dag));
+  return d;
 }
 
 function navigeerWeek(richting) {
@@ -80,10 +94,7 @@ function getWeek(d) {
 function isVolgendeWeek(datum, dag) {
   if (!datum) return false;
   const d = new Date(datum + 'T12:00:00');
-  const { nextMonday, nextWoensdag } = getNextWeekBounds();
-  if (dag === 'Maandag') return d.toDateString() === nextMonday.toDateString();
-  if (dag === 'Woensdag') return d.toDateString() === nextWoensdag.toDateString();
-  return false;
+  return d.toDateString() === datumVan(dag).toDateString();
 }
 
 function isInToekomst(datum) {
@@ -754,7 +765,7 @@ function renderOpkomstStats() {
     const afwezig = speelsters.filter(function(n) { return !(t.aanwezig || speelsters).includes(n); });
     const pct = Math.round(aantal / totaal * 100);
     const kleur = aantal >= Math.round(totaal * 0.8) ? '#2D8653' : aantal >= Math.round(totaal * 0.6) ? '#E8A020' : '#C0392B';
-    const dagLabel = t.dag === 'Maandag' ? 'ma' : 'wo';
+    const dagLabel = t.dag.slice(0,2).toLowerCase();
     const datumLabel = t.datum ? (function(){
       var d = new Date(t.datum + 'T12:00:00');
       return d.getDate() + ' ' + MAANDEN[d.getMonth()].slice(0,3);
@@ -1064,11 +1075,21 @@ function renderHistorie() {
 }
 
 function renderOverzicht() {
-  const { nextMonday, nextWoensdag }=getNextWeekBounds();
-  document.getElementById('week-label').textContent=
-    `Week ${getWeek(nextMonday)} — ma ${nextMonday.getDate()} ${MAANDEN[nextMonday.getMonth()]} & wo ${nextWoensdag.getDate()} ${MAANDEN[nextWoensdag.getMonth()]}`;
-  ['Maandag','Woensdag'].forEach(dag=>{
-    const sfx=dag==='Maandag'?'ma':'wo';
+  const { nextMonday }=getNextWeekBounds();
+  // ook een dag buiten het schema tonen als daar die week een training staat
+  const dagen=DAGEN.filter(d=>SCHEMA.some(s=>s.dag===d) || trainingen.some(t=>t.dag===d && isVolgendeWeek(t.datum, d)));
+  document.getElementById('week-label').textContent=`Week ${getWeek(nextMonday)}: `+
+    dagen.map(d=>`${d.slice(0,2).toLowerCase()} ${datumVan(d).getDate()} ${MAANDEN[datumVan(d).getMonth()]}`).join(', ');
+  const grid=document.querySelector('.week-grid');
+  grid.innerHTML=dagen.map(d=>{
+    const sfx=d.slice(0,2).toLowerCase();
+    return `<div class="day-card"><h3>${d}</h3><div class="trainer"></div><div class="total-time" id="time-${sfx}"></div>
+      <div class="time-bar-bg"><div class="time-bar-fill" id="bar-${sfx}" style="background:${d==='Maandag'?'#378ADD':'#639922'};width:0%;"></div></div>
+      <div id="list-${sfx}"></div><button id="add-btn-${sfx}" class="add-btn" onclick="newTraining('${d}')">+ Toevoegen</button></div>`;
+  }).join('');
+  grid.querySelectorAll('.trainer').forEach((el,i)=>el.textContent=SCHEMA.find(s=>s.dag===dagen[i])?.trainer||'');
+  dagen.forEach(dag=>{
+    const sfx=dag.slice(0,2).toLowerCase();
     const items=trainingen.filter(t=>t.dag===dag && isVolgendeWeek(t.datum, dag));
     const used=getTotalMins(dag), max=MAX_TIJD[dag], pct=Math.min(100,Math.round(used/max*100));
     const timeEl=document.getElementById('time-'+sfx), barEl=document.getElementById('bar-'+sfx);

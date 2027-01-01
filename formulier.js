@@ -306,15 +306,15 @@ function newTraining(dag) {
     .map(id => bibliotheek.find(o => o.id === id))
     .filter(Boolean)
     .map(o => ({ naam: o.naam, cat: o.cat||'', dur: o.dur, desc: o.desc||'', url: o.url||'', imgs: o.imgs ? [...o.imgs] : [], tekening: o.tekening ? JSON.parse(JSON.stringify(o.tekening)) : null }));
-  const { nextMonday, nextWoensdag }=getNextWeekBounds();
-  const targetDate=dag==='Maandag'?nextMonday:nextWoensdag;
+  dag=dag||SCHEMA[0].dag;
+  const targetDate=datumVan(dag);
   const y=targetDate.getFullYear();
   const m=String(targetDate.getMonth()+1).padStart(2,'0');
   const d=String(targetDate.getDate()).padStart(2,'0');
   const datumStr=`${y}-${m}-${d}`;
   document.getElementById('f-naam').value=defaultNaam(datumStr);
   document.getElementById('f-datum').value=datumStr;
-  document.getElementById('f-dag').value=dag||'Woensdag';
+  document.getElementById('f-dag').value=dag;
   document.getElementById('f-notes').value='';
   document.getElementById('form-title').textContent='Nieuwe training';
   document.getElementById('del-btn').style.display='none';
