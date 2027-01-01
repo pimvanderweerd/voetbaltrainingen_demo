@@ -70,6 +70,48 @@ function toonTrainers() {
   renderOverzicht();
 }
 
+// alleen beheerder (ook afgedwongen door de regels)
+function teamVerwijderen(id, naam) {
+  const d = scherm('weg-scherm', 'Team verwijderen?', `<p style="color:#B81416;font-weight:600">Let op: dit kan niet ongedaan worden gemaakt.</p>
+<p id="w-wat"></p><label id="w-label"></label><input id="w-naam" autocomplete="off" style="${VELD}">
+<button id="w-ok" style="${ROOD}" disabled>Definitief verwijderen</button><button id="w-terug" style="${WIT}">Annuleren</button>`);
+  const el = x => d.querySelector('#w-' + x);
+  el('wat').textContent = 'Van "' + naam + '" verdwijnen alle spelers, trainingen, aanwezigheid en tactieken. De bibliotheek blijft.';
+  el('label').textContent = 'Typ ter bevestiging de teamnaam: ' + naam;
+  el('ok').style.opacity = '0.4';
+  el('naam').oninput = () => {
+    el('ok').disabled = el('naam').value.trim() !== naam.trim();
+    el('ok').style.opacity = el('ok').disabled ? '0.4' : '1';
+  };
+  el('terug').onclick = () => d.remove();
+  el('ok').onclick = async () => {
+    el('ok').disabled = el('terug').disabled = true;
+    meld(d, 'Bezig met verwijderen...');
+    try {
+      const team = db.collection('teams').doc(id);
+      for (const soort of ['spelers', 'trainingen', 'tactieken']) {
+        const docs = (await team.collection(soort).get()).docs;
+        for (let i = 0; i < docs.length; i += 400) {
+          const batch = db.batch();
+          docs.slice(i, i + 400).forEach(x => batch.delete(x.ref));
+          await batch.commit();
+        }
+      }
+      const leden = (await db.collection('gebruikers').where('teams', 'array-contains', id).get()).docs;
+      await Promise.all(leden.map(x => x.ref.update({ teams: firebase.firestore.FieldValue.arrayRemove(id) })));
+      const zonder = leden.filter(x => x.data().rol !== 'beheerder' && x.data().teams.length === 1).map(x => x.data().naam || x.id);
+      await team.delete();
+      const ander = (await db.collection('teams').get()).docs[0];
+      const klaar = scherm('weg-scherm', 'Team verwijderd', `<p id="w-uit"></p><button id="w-verder" style="${ROOD}">Verder</button>`);
+      klaar.querySelector('#w-uit').textContent = '"' + naam + '" is verwijderd.' + (zonder.length ? ' Zonder team en dus zonder toegang: ' + zonder.join(', ') + '.' : '');
+      klaar.querySelector('#w-verder').onclick = () => kiesTeam(ander ? ander.id : '');
+    } catch (e) {
+      meld(d, 'Verwijderen niet afgerond: ' + (e.code || e.message) + '. Probeer het opnieuw.');
+      el('ok').disabled = el('terug').disabled = false;
+    }
+  };
+}
+
 function kiesTeam(id) {
   try { localStorage.setItem('test_team', id); } catch (e) {}
   location.href = location.pathname;
@@ -194,6 +236,13 @@ function teamBeheer(nieuw) {
   };
   teken();
   el('voeg').onclick = voegToe;
+  if (bewerk && isBeheerder()) {
+    const weg = document.createElement('button');
+    weg.textContent = 'Team verwijderen';
+    weg.style.cssText = KNOP + 'background:none;color:#B81416;border:1px solid #B81416;margin-top:24px';
+    weg.onclick = () => teamVerwijderen(TEAM, teamData.naam);
+    el('ok').parentNode.appendChild(weg);
+  }
   el('terug').onclick = () => d.remove();
   el('ok').onclick = async () => {
     if (!voegToe()) return el('fout').scrollIntoView();
