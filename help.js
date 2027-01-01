@@ -1,5 +1,26 @@
 // help.js: uitleg per pagina. Knop in de bovenbalk, opent op de pagina waar je bent.
 (function () {
+  const TEKEN = `<h2>Tekenen en animeren</h2>
+<p>Hier maak je een oefening die je niet alleen tekent, maar ook <b>laat bewegen</b>. Zo zien spelers en collega's meteen wat de bedoeling is, zonder dat je het drie keer hoeft uit te leggen. Met <b>varianten</b> laat je zien hoe dezelfde oefening ook anders kan, bijvoorbeeld moeilijker, makkelijker of met een extra verdediger.</p>
+<h2>1. Zet je veld klaar</h2>
+<ul><li>Kies linksboven half, heel of vrij veld.</li>
+<li>Kies onderaan <b>Spelers</b>, <b>Materiaal</b> (zoals pionnen, ballen en doelen), <b>Vlakken</b>, <b>Pijlen</b> of <b>Tekst</b> en zet ze op het veld.</li>
+<li>Met <b>✋ Verplaats</b> sleep je alles op zijn plek. Draaien doe je met het gele bolletje.</li>
+<li>Foutje? <b>↩</b> maakt ongedaan, <b>🗑</b> verwijdert wat je hebt geselecteerd.</li></ul>
+<h2>2. Breng het in beweging</h2>
+<ul><li>Een <b>frame</b> is één moment van de oefening. De beginstand is frame 1.</li>
+<li>Tik op <b>+ Frame</b> en sleep spelers of bal naar hun nieuwe plek. De app maakt de beweging zelf.</li>
+<li>Zet je de bal bij een speler, dan neemt die hem mee.</li>
+<li>De gele lijn toont de looproute. Sleep het bolletje erop om er een bocht in te maken.</li>
+<li>Met <b>▶ Speel</b> bekijk je het resultaat. Ernaast pas je de snelheid aan.</li>
+<li>Pijlen die je zelf tekent zijn alleen tekening: daar beweegt niemand van.</li></ul>
+<h2>3. Maak varianten</h2>
+<ul><li><b>+ Variant</b> begint opnieuw vanaf de beginstand, <b>⧉</b> maakt een kopie om aan te passen.</li>
+<li>Geef met <b>✎</b> iedere variant een naam en een korte uitleg.</li></ul>
+<h2>4. Klaar</h2>
+<ul><li><b>⬇</b> downloadt de animatie als GIF of MP4, handig om door te sturen.</li>
+<li>Tik op <b>Klaar</b> en vergeet daarna niet <b>Oefening opslaan</b>.</li></ul>`;
+
   const HELP = {
     start: ['Startpagina', ['start'], `<h2>Welkom! 👋</h2>
 <p>Wat tof dat je de Trainingsplanner van S.V. Candia '66 gebruikt. Je bent op de <b>hoofdpagina</b>: hier begint alles.</p>
@@ -27,6 +48,14 @@
 <ul><li><b>+ Nieuwe oefening</b> met uitleg, afbeeldingen of een tekening. Zoeken kan op naam en categorie.</li>
 <li><b>Mijn</b>, <b>Met mij gedeeld</b> en <b>Club</b>: deel met een collega of de hele club, of kopieer naar Mijn.</li>
 <li>Alleen de maker en de beheerder kunnen wijzigen. Opmerkingen plaatsen mag iedereen.</li></ul>`],
+    oefening: ['Nieuwe oefening', ['oefening', 'tekenen'], `<h2>Een oefening maken</h2>
+<p>Hier leg je een oefening vast, zodat jij en je collega's er later weer plezier van hebben. Aanpassen werkt op dezelfde manier.</p>
+<ul><li><b>Naam, categorie en duur:</b> zo vind je de oefening terug en klopt de tijdsbalk van je training.</li>
+<li><b>Beschrijving:</b> opzet, regels en waar je op let.</li>
+<li><b>Link:</b> naar een video of website.</li>
+<li><b>Afbeeldingen:</b> tik om een foto of screenshot te uploaden.</li>
+<li><b>✏️ Tekening maken:</b> opent het tekenbord hieronder.</li></ul>
+` + TEKEN],
     tactiek: ['Tactiek/Analyse', ['tactiek'], `<h2>Tactiek en analyse</h2>
 <p>Hier laat je zien hoe je als team wilt spelen.</p>
 <ul><li><b>+ Nieuwe analyse:</b> geef een naam en kies een categorie, zoals Aanvallen of Spelhervattingen.</li>
@@ -34,10 +63,7 @@
 <li><b>Scenario's:</b> de mogelijkheden binnen een situatie. Teken twee teams, bal, zones en pijlen, met per stap een korte uitleg.</li>
 <li><b>▶ Presenteren:</b> groot in beeld, ideaal voor de teambespreking.</li>
 <li><b>Delen:</b> download de animatie en stuur die door.</li></ul>`],
-    tekenen: ['Tekenen', ['tekenen'], `<h2>Tekenen</h2>
-<ul><li>Zet onderaan spelers, materiaal, vlakken, pijlen en tekst op het veld.</li>
-<li><b>+ Frame</b> en verschuif spelers of bal: de beweging ontstaat vanzelf. Met <b>▶ Speel</b> bekijk je het resultaat.</li>
-<li><b>+ Variant</b> maakt een alternatief, <b>⬇</b> downloadt een GIF of MP4.</li></ul>`],
+    tekenen: ['Tekenen', ['tekenen'], TEKEN],
     spelers: ['Spelers', ['spelers'], `<h2>Spelers</h2>
 <p>Je bent nu bij Spelers. Samen beter worden begint hier. Tik bij een speler op <b>✎ Invullen</b>.</p>
 <ul><li><b>Sterk in:</b> waar de speler zelf goed in zegt te zijn.</li>
@@ -64,6 +90,7 @@
     const zichtbaar = id => document.getElementById(id)?.offsetParent;
     if (/tekening/.test(scherm)) return 'tekenen';
     if (/tactiek/.test(scherm)) return 'tactiek';
+    if (/oefening-edit/.test(scherm)) return 'oefening';
     if (/oefening|bib/.test(scherm)) return 'oefeningen';
     if (/speelster|statistieken/.test(scherm)) return 'spelers';
     if (/team|beheer|gebruiker/.test(scherm)) return 'team';
