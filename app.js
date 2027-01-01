@@ -936,7 +936,7 @@ function renderSpeelsterTab() {
   _renderSpeelsterKaarten(document.getElementById('tab-speelsters-content'));
 }
 
-const PROFIEL_VELDEN = [['sterk', '💪 Sterk in'], ['beter', '🎯 Wil beter in'], ['ontwikkel', '📈 Ontwikkelen']];
+const PROFIEL_VELDEN = [['sterk', '💪 Sterk in'], ['beter', '🎯 Wil beter worden in'], ['ontwikkel', '📈 Ontwikkelen']];
 let _profielOpen = null; // naam van de speler die bewerkt wordt
 
 function _veilig(t) {
