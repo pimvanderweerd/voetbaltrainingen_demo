@@ -936,28 +936,86 @@ function renderSpeelsterTab() {
   _renderSpeelsterKaarten(document.getElementById('tab-speelsters-content'));
 }
 
-function _renderSpeelsterKaarten(el) {
+const PROFIEL_VELDEN = [['sterk', '💪 Sterk in'], ['beter', '🎯 Wil beter in'], ['ontwikkel', '📈 Ontwikkelen']];
+let _profielOpen = null; // naam van de speler die bewerkt wordt
+
+function _veilig(t) {
+  return String(t || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+function _renderSpeelsterKaarten(el, forceer) {
   if (!el) return;
-  el.innerHTML = SPEELSTER_PROFIEL.map(function(p) {
-    return '<div class="form-card" style="margin-bottom:0.75rem;">'
-      + '<div style="font-family:\'Barlow Condensed\',sans-serif;font-size:18px;font-weight:700;margin-bottom:8px;color:var(--tekst);">' + p.naam + '</div>'
-      + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">'
-      + '<div style="background:var(--grijs-bg);border-radius:8px;padding:8px 10px;">'
-      + '<div style="font-size:11px;font-weight:600;color:var(--tekst-zacht);margin-bottom:4px;text-transform:uppercase;letter-spacing:.04em;">💪 Sterk in</div>'
-      + '<div style="font-size:13px;color:var(--tekst);line-height:1.4;">' + p.sterk + '</div>'
-      + '</div>'
-      + '<div style="background:var(--grijs-bg);border-radius:8px;padding:8px 10px;">'
-      + '<div style="font-size:11px;font-weight:600;color:var(--tekst-zacht);margin-bottom:4px;text-transform:uppercase;letter-spacing:.04em;">🎯 Wil beter in</div>'
-      + '<div style="font-size:13px;color:var(--tekst);line-height:1.4;">' + p.beter + '</div>'
-      + '</div>'
-      + '</div>'
-      + '<div style="background:#FFF8EC;border-radius:8px;padding:8px 10px;border-left:3px solid #E8A020;">'
-      + '<div style="font-size:11px;font-weight:600;color:#A06010;margin-bottom:4px;text-transform:uppercase;letter-spacing:.04em;">📈 Ontwikkelen</div>'
-      + '<div style="font-size:13px;color:var(--tekst);line-height:1.4;">' + p.ontwikkel + '</div>'
-      + '</div>'
-      + '</div>';
+  // de 30 seconden-verversing mag een half ingevuld formulier niet wissen
+  if (!forceer && el.querySelector('form')) return;
+  el.innerHTML = SPEELSTER_PROFIEL.map(function(p, i) {
+    const kop = '<div style="font-family:\'Barlow Condensed\',sans-serif;font-size:18px;font-weight:700;color:var(--tekst);">' + _veilig(p.naam) + '</div>';
+    if (p.naam !== _profielOpen) {
+      return '<div class="form-card" style="margin-bottom:0.75rem;">'
+        + '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">' + kop
+        + '<button class="btn-edit" onclick="profielBewerk(' + i + ')">✎ Invullen</button></div>'
+        + PROFIEL_VELDEN.filter(v => p[v[0]]).map(v =>
+            '<div style="font-size:12px;color:var(--tekst-zacht);margin-top:8px;">' + v[1] + '</div>'
+            + '<div style="font-size:14px;color:var(--tekst);white-space:pre-wrap;overflow-wrap:anywhere;">' + _veilig(p[v[0]]) + '</div>').join('')
+        + '</div>';
+    }
+    const stijl = 'display:block;width:100%;box-sizing:border-box;margin:4px 0 10px;padding:9px;font:inherit;font-size:16px;border:1px solid var(--grijs-rand);border-radius:8px;';
+    const intrede = SPEELSTER_INTREDE[p.naam];
+    const nu = getHuidigSeizoenStartjaar();
+    const jaren = [nu + 1, nu, nu - 1, nu - 2, nu - 3, nu - 4];
+    if (intrede && !jaren.includes(intrede)) jaren.push(intrede);
+    return '<form class="form-card" style="margin-bottom:0.75rem;" onsubmit="profielOpslaan(event,' + i + ')">' + kop
+      + PROFIEL_VELDEN.map(v => '<label style="display:block;font-size:13px;margin-top:8px;">' + v[1]
+          + '<textarea name="' + v[0] + '" rows="2" maxlength="300" style="' + stijl + '">' + _veilig(p[v[0]]) + '</textarea></label>').join('')
+      + '<label style="display:block;font-size:13px;">Speelt mee sinds<select name="intrede" style="' + stijl + '"><option value="">Altijd al</option>'
+      + jaren.map(j => '<option value="' + j + '"' + (j === intrede ? ' selected' : '') + '>Seizoen ' + getSeizoenLabel(j) + '</option>').join('')
+      + '</select></label>'
+      + '<div class="btn-row"><button type="submit" class="btn-primary">Opslaan</button>'
+      + '<button type="button" class="btn-secondary" onclick="profielSluit()">Annuleren</button></div></form>';
   }).join('');
 }
+
+function _profielTeken() {
+  ['stats-content', 'tab-speelsters-content'].forEach(function(id) {
+    const el = document.getElementById(id);
+    // stats-content alleen als daar de spelerskaarten staan
+    if (el && (id !== 'stats-content' || _statsTab === 'profiel')) _renderSpeelsterKaarten(el, true);
+  });
+}
+
+function profielBewerk(i) {
+  _profielOpen = SPEELSTER_PROFIEL[i].naam;
+  _profielTeken();
+}
+
+function profielSluit() {
+  _profielOpen = null;
+  _profielTeken();
+}
+
+async function profielOpslaan(e, i) {
+  e.preventDefault();
+  const form = e.target, p = SPEELSTER_PROFIEL[i];
+  const speler = teamSpelers.find(s => s.naam === p.naam);
+  if (!speler) return alert('Speler niet gevonden. Ververs de pagina.');
+  const data = {};
+  PROFIEL_VELDEN.forEach(v => { data[v[0]] = form.elements[v[0]].value.trim(); });
+  const jaar = Number(form.elements.intrede.value) || null;
+  const knop = form.querySelector('[type=submit]');
+  knop.disabled = true; knop.textContent = 'Opslaan...';
+  try {
+    await teamRef('spelers').doc(speler.id).update({ ...data, intrede: jaar || firebase.firestore.FieldValue.delete() });
+  } catch (err) {
+    knop.disabled = false; knop.textContent = 'Opslaan';
+    return alert('Opslaan mislukt: ' + (err.code || err.message));
+  }
+  Object.assign(p, data);
+  Object.assign(speler, data, { intrede: jaar });
+  if (jaar) SPEELSTER_INTREDE[p.naam] = jaar; else delete SPEELSTER_INTREDE[p.naam];
+  profielSluit();
+}
+window.profielBewerk = profielBewerk;
+window.profielSluit = profielSluit;
+window.profielOpslaan = profielOpslaan;
 window.renderProfielStats = renderProfielStats;
 window.renderSpeelsterTab = renderSpeelsterTab;
 
