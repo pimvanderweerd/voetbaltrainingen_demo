@@ -936,7 +936,11 @@ function renderSpeelsterTab() {
   _renderSpeelsterKaarten(document.getElementById('tab-speelsters-content'));
 }
 
-const PROFIEL_VELDEN = [['sterk', '💪 Sterk in'], ['beter', '🎯 Wil beter worden in'], ['ontwikkel', '📈 Ontwikkelen']];
+const PROFIEL_VELDEN = [
+  ['sterk', '💪 Sterk in', 'Waar de speler zelf goed in zegt te zijn.'],
+  ['beter', '🎯 Wil beter worden in', 'Waar de speler zelf beter in wil worden.'],
+  ['ontwikkel', '📈 Ontwikkelen', 'Wat de trainers graag willen ontwikkelen.']
+];
 let _profielOpen = null; // naam van de speler die bewerkt wordt
 
 function _veilig(t) {
@@ -965,6 +969,7 @@ function _renderSpeelsterKaarten(el, forceer) {
     if (intrede && !jaren.includes(intrede)) jaren.push(intrede);
     return '<form class="form-card" style="margin-bottom:0.75rem;" onsubmit="profielOpslaan(event,' + i + ')">' + kop
       + PROFIEL_VELDEN.map(v => '<label style="display:block;font-size:13px;margin-top:8px;">' + v[1]
+          + '<span style="display:block;font-size:12px;color:var(--tekst-zacht);">' + v[2] + '</span>'
           + '<textarea name="' + v[0] + '" rows="2" maxlength="300" style="' + stijl + '">' + _veilig(p[v[0]]) + '</textarea></label>').join('')
       + '<label style="display:block;font-size:13px;">Speelt mee sinds<select name="intrede" style="' + stijl + '"><option value="">Altijd al</option>'
       + jaren.map(j => '<option value="' + j + '"' + (j === intrede ? ' selected' : '') + '>Seizoen ' + getSeizoenLabel(j) + '</option>').join('')
