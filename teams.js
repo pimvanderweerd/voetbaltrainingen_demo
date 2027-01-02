@@ -190,6 +190,8 @@ function teamBeheer(nieuw) {
     el('naam').value = teamData.naam || '';
   }
   el('naam').readOnly = !isBeheerder();
+  // grijs: alleen de beheerder kan de teamnaam wijzigen
+  if (!isBeheerder()) el('naam').style.cssText += ';background:#e9e9e9;color:#666;cursor:not-allowed';
   const dagRij = s => {
     const r = document.createElement('div');
     r.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap;align-items:center;border-bottom:1px solid #eee;padding-bottom:8px';
@@ -236,6 +238,7 @@ function teamBeheer(nieuw) {
     return !dubbel.length;
   };
   teken();
+  el('lijst').insertAdjacentHTML('afterend', '<p style="margin:6px 0 0;font-size:13px;color:#666">Toevoegen en verwijderen geldt pas na <b>Opslaan</b>.</p>');
   el('voeg').onclick = voegToe;
   if (bewerk && isBeheerder()) {
     const weg = document.createElement('button');
@@ -244,7 +247,11 @@ function teamBeheer(nieuw) {
     weg.onclick = () => teamVerwijderen(TEAM, teamData.naam);
     el('ok').parentNode.appendChild(weg);
   }
-  el('terug').onclick = () => d.remove();
+  const stand = () => JSON.stringify([namen, [...d.querySelectorAll('input,select,textarea')].map(x => x.value)]);
+  const begin = stand();
+  el('terug').onclick = () => {
+    if (stand() === begin || confirm('Je wijzigingen zijn nog niet opgeslagen. Toch teruggaan?')) d.remove();
+  };
   el('ok').onclick = async () => {
     if (!voegToe()) return el('fout').scrollIntoView();
     const naam = el('naam').value.trim();
