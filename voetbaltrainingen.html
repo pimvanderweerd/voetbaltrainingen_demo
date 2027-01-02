@@ -245,6 +245,49 @@
     .tk-var { display: flex; gap: 6px; overflow-x: auto; padding: 0 10px 4px; align-items: center; }
     .tk-var .tk-btn { flex: 0 0 auto; min-height: 36px; }
   </style>
+<style>
+/* zoekveld en categoriefilter passen naast elkaar op de telefoon */
+#bib-zoek,#tac-zoek,#kies-zoek{min-width:0}
+#bib-cat,#tac-cat,#kies-cat{flex:0 1 46%;min-width:0}
+</style>
+<style>
+/* tekenscherm: zoveel mogelijk ruimte voor het veld */
+.tk-meer{display:none}
+@media (max-width:899px) and (orientation:portrait), (orientation:landscape) and (max-height:500px){
+  #screen-tekening #tk-hint0{display:none}
+  #screen-tekening>.header{padding-top:4px;padding-bottom:4px}
+  #screen-tekening .tk-boven{display:flex;align-items:center;overflow-x:auto;flex-shrink:0}
+  #screen-tekening .tk-boven>*{flex-wrap:nowrap;flex-shrink:0;gap:4px;padding:4px 3px}
+  #screen-tekening .tk-meer{display:inline-flex}
+  #screen-tekening .tk-boven:not(.open) :is(#tk-veld,#tk-leeg){display:none}
+  #screen-tekening .tk-sub.on{min-height:0}
+}
+@media (max-width:899px) and (orientation:portrait){
+  #screen-tekening .tk-frames,#screen-tekening .tk-cats{flex-wrap:nowrap;overflow-x:auto;flex-shrink:0;gap:4px;padding:4px 6px}
+  #screen-tekening .tk-frames>*{flex-shrink:0;white-space:nowrap}
+  #screen-tekening .tk-cats .tk-cat{flex:1 1 0;min-width:0;flex-direction:column;gap:0;font-size:11px;padding:2px 0;min-height:44px}
+}
+/* breed of gekanteld: gereedschap links, veld op volle hoogte */
+@media (orientation:landscape) and (min-width:900px), (orientation:landscape) and (max-height:500px){
+  #screen-tekening.active{display:grid;grid-template-columns:var(--tk-kolom,300px) minmax(0,1fr);grid-template-rows:auto auto auto minmax(0,1fr) auto auto;grid-template-areas:"kop kop" "boven veld" "cats veld" "sub veld" "sub uitleg" "sub frames"}
+  #screen-tekening>.header{grid-area:kop}
+  #screen-tekening .tk-boven{grid-area:boven;display:block;min-width:0}
+  #screen-tekening .tk-boven>*{flex-wrap:wrap}
+  #screen-tekening>#tk-canvas{grid-area:veld}
+  #screen-tekening>.tk-uitlegrij{grid-area:uitleg}
+  #screen-tekening>.tk-frames{grid-area:frames;justify-content:center;flex-wrap:nowrap;overflow-x:auto;padding:4px 6px}
+  #screen-tekening>.tk-cats{grid-area:cats;display:grid;grid-template-columns:1fr 1fr;gap:4px}
+  #screen-tekening>.tk-sub.on{grid-area:sub;align-content:flex-start;overflow:auto;min-height:0}
+}
+@media (orientation:landscape) and (max-height:500px){
+  #screen-tekening{--tk-kolom:220px}
+  #screen-tekening>.header{grid-column:1}
+  #screen-tekening>.header h1{display:none}
+  #screen-tekening>#tk-canvas{grid-row:1/6}
+  #screen-tekening .tk-cats .tk-cat{font-size:12px;min-height:36px}
+  #screen-tekening .help-knop{top:6px!important;right:6px!important}
+}
+</style>
 </head>
 <body>
 
@@ -549,7 +592,9 @@
       <h1 style="font-size:16px;">Tekening</h1>
       <button class="btn-edit" style="font-size:14px;padding:8px 12px;min-height:40px;" onclick="tekeningKlaar()">Klaar ✓</button>
     </div>
-    <div class="tk-bar">
+    <div class="tk-boven">
+    <div class="tk-bar tk-veldrij">
+      <button type="button" class="tk-btn tk-meer" aria-label="Meer: veld kiezen en leegmaken" onclick="this.closest('.tk-boven').classList.toggle('open');tkFit()">⋯</button>
       <select id="tk-veld" onchange="tkVeld(this.value)">
         <option value="half">Half veld</option>
         <option value="heel">Heel veld</option>
@@ -557,13 +602,14 @@
       </select>
       <button id="tk-undo" class="tk-btn" title="Ongedaan maken" onclick="tkUndo()">↩</button>
       <button id="tk-del" class="tk-btn" title="Verwijder geselecteerd" onclick="tkVerwijder()">🗑</button>
-      <button class="tk-btn" onclick="tkWis()">Leeg</button>
+      <button class="tk-btn" id="tk-leeg" onclick="tkWis()">Leeg</button>
       <button class="tk-btn tk-tac" title="Geselecteerde spelers in dit frame accentueren" onclick="tkAccent()">★ Accent</button>
     </div>
     <div id="tk-var" class="tk-var"></div>
+    </div>
     <div id="tk-canvas"></div>
-    <div class="tk-bar tk-tac"><input type="text" id="tk-uitleg" maxlength="220" placeholder="Uitleg bij dit frame (maximaal twee zinnen)" oninput="tkUitlegInvoer(this.value)"></div>
-    <div class="tk-bar">
+    <div class="tk-bar tk-tac tk-uitlegrij"><input type="text" id="tk-uitleg" maxlength="220" placeholder="Uitleg bij dit frame (maximaal twee zinnen)" oninput="tkUitlegInvoer(this.value)"></div>
+    <div class="tk-bar tk-frames">
       <button class="tk-btn" title="Vorig frame" onclick="tkFrameNav(-1)">‹</button>
       <span id="tk-flabel" class="tk-flabel">1/1</span>
       <button class="tk-btn" title="Volgend frame" onclick="tkFrameNav(1)">›</button>
@@ -640,7 +686,7 @@
       <button type="button" class="tk-btn" title="Buigpunten van de geselecteerde lijn weghalen" onclick="tkLijnRecht()">↔ Recht</button>
       <span class="tk-hint">Pijlen zijn vaste tekeningen in dit frame, ze sturen geen beweging. De beweging van spelers en bal ontstaat vanzelf als je ze in het volgende frame verplaatst. Een pijl buig je met de bolletjes erop.</span>
     </div>
-    <div class="tk-bar">
+    <div class="tk-bar tk-cats">
       <button class="tk-tool tk-cat active" data-cat="" onclick="tkCat('')">✋ Verplaats</button>
       <button class="tk-tool tk-cat tk-tac" data-cat="select" onclick="tkCat('select')">⬚ Selecteer</button>
       <button class="tk-tool tk-cat tk-tac" data-cat="rood" onclick="tkCat('rood')">🔴 Rood</button>

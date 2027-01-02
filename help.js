@@ -3,7 +3,7 @@
   const TEKEN = `<h2>Tekenen en animeren</h2>
 <p>Hier maak je een oefening die je niet alleen tekent, maar ook <b>laat bewegen</b>. Zo zien spelers en collega's meteen wat de bedoeling is, zonder dat je het drie keer hoeft uit te leggen. Met <b>varianten</b> laat je zien hoe dezelfde oefening ook anders kan, bijvoorbeeld moeilijker, makkelijker of met een extra verdediger.</p>
 <h2>1. Zet je veld klaar</h2>
-<ul><li>Kies linksboven half, heel of vrij veld.</li>
+<ul><li>Kies half, heel of vrij veld. Op de telefoon vind je die keuze (en Leeg) achter <b>⋯</b>. Kantel je toestel voor een breder veld.</li>
 <li>Kies onderaan <b>Spelers</b>, <b>Materiaal</b> (zoals pionnen, ballen en doelen), <b>Vlakken</b>, <b>Pijlen</b> of <b>Tekst</b> en zet ze op het veld.</li>
 <li>Met <b>✋ Verplaats</b> sleep je alles op zijn plek. Draaien doe je met het gele bolletje.</li>
 <li>Foutje? <b>↩</b> maakt ongedaan, <b>🗑</b> verwijdert wat je hebt geselecteerd.</li></ul>
@@ -77,7 +77,7 @@
   };
 
   const stijl = document.createElement('style');
-  stijl.textContent = '#help{position:fixed;inset:0;z-index:100001;overflow:auto;background:var(--bg,#f4f4f4);color:var(--tekst,#1c1c1c);padding:12px 16px 32px}'
+  stijl.textContent = 'body{padding-bottom:calc(68px + env(safe-area-inset-bottom,0px))}body:has(#screen-tekening.active)>.help-knop{display:none}#help{position:fixed;inset:0;z-index:100001;overflow:auto;background:var(--bg,#f4f4f4);color:var(--tekst,#1c1c1c);padding:12px 16px 32px}'
     + '#help>div{max-width:34rem;margin:0 auto}#help nav{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}'
     + '#help button{font:600 14px Barlow,sans-serif;min-height:40px;padding:0 12px;border-radius:8px;border:1px solid #bbb;background:#fff;color:#1c1c1c;cursor:pointer}'
     + ''
@@ -122,8 +122,9 @@
 
   const knop = document.createElement('button');
   knop.textContent = '?';
+  knop.className = 'help-knop';
   knop.setAttribute('aria-label', 'Help');
-  knop.style.cssText = 'position:fixed;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:900;width:46px;height:46px;box-shadow:0 2px 8px rgba(0,0,0,.25);border-radius:50%;border:2px solid #B81416;background:#fff;color:#B81416;font:700 20px Barlow,sans-serif;cursor:pointer';
+  knop.style.cssText = 'position:fixed;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:900;width:40px;height:40px;box-shadow:0 2px 8px rgba(0,0,0,.25);border-radius:50%;border:2px solid #B81416;background:#fff;color:#B81416;font:700 20px Barlow,sans-serif;cursor:pointer';
   knop.onclick = e => { e.stopPropagation(); toon(huidige()); };
   document.body.appendChild(knop);
 
