@@ -72,7 +72,7 @@
 <li><b>Speelt mee sinds:</b> vanaf welk seizoen de speler meetelt.</li></ul>`],
     team: ['Team', [], `<h2>Jij en je team</h2>
 <ul><li>Wissel van team (als je er meer hebt).</li>
-<li>Beheer spelers en trainersnamen. Een namenlijst plakken kan ook.</li>
+<li>Beheer spelers en trainersnamen. Eén naam per regel, zonder nummers of tekens ervoor (een lijst plakken mag). Dubbele naam? Zet er een letter achter. Dan <b>Voeg toe</b> en <b>Opslaan</b>.</li>
 <li>Beheerders maken en verwijderen teams en regelen de toegang.</li></ul>`]
   };
 
