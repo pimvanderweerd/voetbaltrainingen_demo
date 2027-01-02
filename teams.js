@@ -180,7 +180,7 @@ function teamBeheer(nieuw) {
 <div style="${KAART}"><h2 style="${TITEL}">Trainingen</h2><div id="tb-dagen" style="display:flex;flex-direction:column;gap:10px"></div>
 <button id="tb-dag" style="${KNOP}background:#fff;color:#B81416;border:1px solid #B81416">+ Trainingsdag</button></div>
 <div style="${KAART}"><h2 id="tb-teller" style="${TITEL}"></h2><div id="tb-lijst"></div>
-<textarea id="tb-nieuw" rows="2" placeholder="Vul een naam, meerdere namen met een komma ertussen kan ook" aria-label="Nieuwe speler" style="${VELD}"></textarea>
+<textarea id="tb-nieuw" rows="2" placeholder="Vul een naam in, meerdere namen tegelijk kan ook, zet er dan een komma tussen. Dubbele naam? Zet er een letter achter." aria-label="Nieuwe speler" style="${VELD}"></textarea>
 <button id="tb-voeg" style="${KNOP}background:#fff;color:#B81416;border:1px solid #B81416">Voeg toe</button></div>
 <div id="tb-fout" role="alert" style="color:#b00"></div><button id="tb-ok" style="${ROOD}">Opslaan</button></div>`;
   document.body.appendChild(d);
